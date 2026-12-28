@@ -9,6 +9,10 @@
     <version>0.1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
+    <name>sesh</name>
+    <description>Framework agnostic session handling for Java applications</description>
+    <url>https://github.com/RedBeardCodes/sesh</url>
+
     <licenses>
         <license>
             <name>Apache License, Version 2.0</name>
