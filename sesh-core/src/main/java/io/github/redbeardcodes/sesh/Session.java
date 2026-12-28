@@ -94,6 +94,8 @@ public record Session(
 	private void checkValid() {
 		if (invalidated)
 			throw new IllegalStateException("Session has been invalidated.");
+		if (!Instant.now().isBefore(expires()))
+			throw new IllegalStateException("Session has expired.");
 	}
 
 }

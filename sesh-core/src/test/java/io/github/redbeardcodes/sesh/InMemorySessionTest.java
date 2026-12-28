@@ -1,7 +1,10 @@
 package io.github.redbeardcodes.sesh;
 
+import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.Map;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -53,5 +56,19 @@ public class InMemorySessionTest {
 		Session updated = s.invalidate();
 		Assertions.assertThrows(IllegalStateException.class, () -> updated.get("foo", String.class));
 		Assertions.assertTrue(updated.invalidated());
+	}
+
+	@Test
+	public void testThatExpiredSessionsAreNotUsable() {
+		Instant now = Instant.now();
+		Session s = new Session("TestExpiredSession",
+				now.minus(3, ChronoUnit.DAYS),
+				now.minus(3, ChronoUnit.DAYS),
+				now.minus(3, ChronoUnit.DAYS),
+				false,
+				Map.of()
+			);
+		Assertions.assertFalse(now.isBefore(s.expires()));
+		Assertions.assertThrows(IllegalStateException.class, () -> s.get("foo", String.class));
 	}
 }
