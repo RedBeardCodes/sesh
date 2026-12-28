@@ -45,10 +45,14 @@ public record Session(
 	}
 
 	/**
-	 * Retrieve an attribute from the session's state and return a new {@link Session}.
+	 * Retrieves an attribute from this session.
 	 *
-	 * @param name the key to update
-	 * @return the updated {@link Session}
+	 * @param name the attribute name
+	 * @param type the expected attribute type
+	 * @param <T> the attribute type
+	 * @return the attribute value, or {@code null} if no attribute exists
+	 * @throws IllegalStateException if the session has been invalidated or expired
+	 * @throws ClassCastException if the attribute cannot be cast to the requested type
 	 **/
 	public <T> T get(String name, Class<T> type) {
 		checkValid();
@@ -56,30 +60,39 @@ public record Session(
 	}
 
 	/**
-	 * Update a session's attributes and return a new {@link Session}.
+	 * Returns a new session containing the specified attribute.
 	 *
-	 * @param name the key to update
-	 * @param value the object value to be updated
-	 * @return the updated {@link Session}
-	 **/
+	 * <p>The current session is not modified. The returned session has an updated
+	 * {@code updatedAt} timestamp.
+	 *
+	 * @param name the attribute name
+	 * @param value the attribute value
+	 * @return a new session containing the attribute
+	 * @throws IllegalStateException if the session has been invalidated or expired
+	 */
 	public Session withAttributes(String name, Object value) {
 		checkValid();
 		Map<String, Object> copy = new HashMap<>(attributes);
 		copy.put(name, value);
-		return new Session(id, createdAt(), Instant.now(), expires(), invalidated(), copy);
+		return new Session(id, createdAt(), Instant.now(), expires(), invalidated(), Map.copyOf(copy));
 	}
 
 	/**
-	 * Remove a session's attributes and return a new {@link Session}.
+	 * Returns a new session with the specified attribute removed.
 	 *
-	 * @param name the key to update
-	 * @return the updated {@link Session}
-	 **/
+	 * <p>The current session is not modified. The returned session has an updated
+	 * {@code updatedAt} timestamp. If the attribute does not exist, the returned
+	 * session is otherwise unchanged.
+	 *
+	 * @param name the attribute name
+	 * @return a new session without the specified attribute
+	 * @throws IllegalStateException if the session has been invalidated or expired
+	 */
 	public Session remove(String name) {
 		checkValid();
 		Map<String, Object> copy = new HashMap<>(attributes);
 		copy.remove(name);
-		return new Session(id, createdAt(), Instant.now(), expires(), invalidated(), copy);
+		return new Session(id, createdAt(), Instant.now(), expires(), invalidated(), Map.copyOf(copy));
 	}
 
 	/**
@@ -88,7 +101,7 @@ public record Session(
 	 * @return the invalidated {@link Session}
 	 **/
 	public Session invalidate() {
-		return new Session(id, createdAt, updatedAt, expires, true, attributes);
+		return new Session(id, createdAt, updatedAt, expires, true, Map.copyOf(attributes));
 	}
 
 	private void checkValid() {
