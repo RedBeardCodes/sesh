@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.UnaryOperator;
 
 public class InMemorySessionStore implements SessionStore {
 
@@ -11,10 +13,16 @@ public class InMemorySessionStore implements SessionStore {
 
 	@Override
 	public Optional<Session> load(String id) {
-		Session s = sessions.get(id);
-		if (!sessionValid(s))
-			return Optional.empty();
-		return Optional.ofNullable(s);
+		AtomicReference<Session> result = new AtomicReference<>();
+		Instant now = Instant.now();
+		sessions.computeIfPresent(id, (key, session) -> {
+			if (sessionValid(session, now)) {
+				return session.invalidated() ? session : session.invalidate();
+			}
+			result.set(session);
+			return session;
+		});
+		return Optional.ofNullable(result.get());
 	}
 
 	@Override
@@ -29,10 +37,16 @@ public class InMemorySessionStore implements SessionStore {
 
 	@Override
 	public void save(Session session) {
-		if (!sessionValid(session))
+		Instant now = Instant.now();
+		if (!sessionValid(session, now))
 			this.delete(session.id());
 		else
 			sessions.put(session.id(), session);
+	}
+
+	@Override
+	public Optional<Session> update(String id, UnaryOperator<Session> update) {
+		return Optional.empty();
 	}
 
 	@Override
@@ -42,10 +56,7 @@ public class InMemorySessionStore implements SessionStore {
 			session.invalidate();
 	}
 
-	private boolean sessionValid(Session s) {
-		if (s == null || s.invalidated() || !Instant.now().isBefore(s.expires())) {
-			return false;
-		}
-		return true;
+	private boolean sessionValid(Session s, Instant now) {
+		return s != null || !s.invalidated() || s.expires().isAfter(now);
 	}
 }
