@@ -47,7 +47,7 @@ store.save(invalidated);
 
 ##### Attribute values
 
-A session's attribute map is immutable. However, immutability is shallow: objects stored as attribute values are not copied or made immutable by `sesh`.
+A session's attribute map is immutable. However, immutability is shallow: objects stored as attribute values are not copied or made immutable by `sesh`. Calls to `withAttribute`, `remove`, and `invalidate` on the `Session` will return an unmodifiable map using `Map.copyOf(attributes)`.
 
 Applications are responsible for treating attribute values as immutable or managing their mutability independently. If an attribute value is mutable, changes to that object may be visible through multiple references to the same session value.
 
