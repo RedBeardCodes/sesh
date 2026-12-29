@@ -46,6 +46,7 @@ public class InMemorySessionStoreTest {
 		Assertions.assertFalse(updated.isEmpty());
 		Session s = updated.get();
 		Assertions.assertEquals("bar", s.get("foo", String.class));
+		Assertions.assertNull(session.get("foo", String.class));
 	}
 
 	@Test
