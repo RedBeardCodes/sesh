@@ -30,7 +30,8 @@ public record Session(
 	 * @return the new {@link Session}
 	 **/
 	public Session(String id) {
-		this(id, Instant.now(), Instant.now(), Instant.now().plus(10L, ChronoUnit.MINUTES), false, new HashMap<>());
+		Instant now = Instant.now();
+		this(id, now, now, now.plus(10L, ChronoUnit.MINUTES), false, new HashMap<>());
 	}
 
 	/**
@@ -41,7 +42,8 @@ public record Session(
 	 * @return the new {@link Session}
 	 **/
 	public Session(String id, Instant expiry) {
-		this(id, Instant.now(), Instant.now(), expiry, false, new HashMap<>());
+		Instant now = Instant.now();
+		this(id, now, now, expiry, false, new HashMap<>());
 	}
 
 	/**
