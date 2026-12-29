@@ -39,6 +39,16 @@ public class InMemorySessionStoreTest {
 	}
 
 	@Test
+	public void testThatSessionsAreUpdatedSuccessfully() {
+		Session session = sessionStore.create();
+		Assertions.assertFalse(session.invalidated());
+		Optional<Session> updated = sessionStore.update(session.id(), sessionToUpdate -> sessionToUpdate.withAttributes("foo", "bar"));
+		Assertions.assertFalse(updated.isEmpty());
+		Session s = updated.get();
+		Assertions.assertEquals("bar", s.get("foo", String.class));
+	}
+
+	@Test
 	public void testThatSessionsThatAreExpiredAreNullWhenCalledViaLoad() {
 		Instant now = Instant.now();
 		Session session = new Session("Expired",
