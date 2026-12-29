@@ -14,8 +14,8 @@ public class InMemorySessionStore implements SessionStore {
 	@Override
 	public Optional<Session> load(String id) {
 		AtomicReference<Session> result = new AtomicReference<>();
-		Instant now = Instant.now();
 		sessions.computeIfPresent(id, (key, session) -> {
+			Instant now = Instant.now();
 			if (isUnavailable(session, now)) {
 				return session.invalidated() ? session : session.invalidate();
 			}
@@ -37,8 +37,8 @@ public class InMemorySessionStore implements SessionStore {
 
 	@Override
 	public void save(Session session) {
-		Instant now = Instant.now();
 		sessions.computeIfPresent(session.id(), (id, current) -> {
+			Instant now = Instant.now();
 			if(isUnavailable(current, now)) {
 				return current.invalidated() ? current : current.invalidate();
 			}
@@ -52,16 +52,16 @@ public class InMemorySessionStore implements SessionStore {
 	@Override
 	public Optional<Session> update(String id, UnaryOperator<Session> update) {
 		AtomicReference<Session> result = new AtomicReference<>();
-		Instant now = Instant.now();
 
 		sessions.computeIfPresent(id, (key, current) -> {
+			Instant now = Instant.now();
 			if (isUnavailable(current, now)) {
 				return current.invalidated() ? current : current.invalidate();
 			}
 			Session updated = update.apply(current);
 			if (updated == null) throw new IllegalStateException("Session update must not return null.");
 			if (!id.equals(updated.id())) throw new IllegalStateException("An update cannot change the session ID.");
-			if(isUnavailable(updated, now)) {
+			if(isUnavailable(updated, Instant.now())) {
 				return updated.invalidated() ? updated : updated.invalidate();
 			}
 			result.set(updated);
