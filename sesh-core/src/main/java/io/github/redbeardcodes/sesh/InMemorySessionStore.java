@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.UnaryOperator;
 
 public class InMemorySessionStore implements SessionStore {
 
@@ -11,10 +13,16 @@ public class InMemorySessionStore implements SessionStore {
 
 	@Override
 	public Optional<Session> load(String id) {
-		Session s = sessions.get(id);
-		if (!sessionValid(s))
-			return Optional.empty();
-		return Optional.ofNullable(s);
+		AtomicReference<Session> result = new AtomicReference<>();
+		Instant now = Instant.now();
+		sessions.computeIfPresent(id, (key, session) -> {
+			if (isUnavailable(session, now)) {
+				return session.invalidated() ? session : session.invalidate();
+			}
+			result.set(session);
+			return session;
+		});
+		return Optional.ofNullable(result.get());
 	}
 
 	@Override
@@ -29,10 +37,37 @@ public class InMemorySessionStore implements SessionStore {
 
 	@Override
 	public void save(Session session) {
-		if (!sessionValid(session))
-			this.delete(session.id());
-		else
-			sessions.put(session.id(), session);
+		Instant now = Instant.now();
+		sessions.computeIfPresent(session.id(), (id, current) -> {
+			if(isUnavailable(current, now)) {
+				return current.invalidated() ? current : current.invalidate();
+			}
+			if(isUnavailable(session, now)) {
+				return session.invalidated() ? session : session.invalidate();
+			}
+			return session;
+		});
+	}
+
+	@Override
+	public Optional<Session> update(String id, UnaryOperator<Session> update) {
+		AtomicReference<Session> result = new AtomicReference<>();
+		Instant now = Instant.now();
+
+		sessions.computeIfPresent(id, (key, current) -> {
+			if (isUnavailable(current, now)) {
+				return current.invalidated() ? current : current.invalidate();
+			}
+			Session updated = update.apply(current);
+			if (updated == null) throw new IllegalStateException("Session update must not return null.");
+			if (!id.equals(updated.id())) throw new IllegalStateException("An update cannot change the session ID.");
+			if(isUnavailable(updated, now)) {
+				return updated.invalidated() ? updated : updated.invalidate();
+			}
+			result.set(updated);
+			return updated;
+		});
+		return Optional.ofNullable(result.get());
 	}
 
 	@Override
@@ -42,10 +77,7 @@ public class InMemorySessionStore implements SessionStore {
 			session.invalidate();
 	}
 
-	private boolean sessionValid(Session s) {
-		if (s == null || s.invalidated() || !Instant.now().isBefore(s.expires())) {
-			return false;
-		}
-		return true;
+	private boolean isUnavailable(Session session, Instant now) {
+		return session.invalidated() || !session.expires().isAfter(now);
 	}
 }
