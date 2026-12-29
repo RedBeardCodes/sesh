@@ -43,6 +43,10 @@ Invalidating a session prevents further attribute access:
 Session invalidated = session.invalidate();
 
 store.save(invalidated);
+
+// or
+
+Session invalidated = store.update(session.id(), Session::invalidate);
 ```
 
 ##### Attribute values
@@ -60,6 +64,7 @@ public interface SessionStore {
     Session create();
     Optional<Session> load(String id);
     void save(Session session);
+	Optional<Session> update(String id, UnaryOperator<Session> update);
     void delete(String id);
 }
 ```
